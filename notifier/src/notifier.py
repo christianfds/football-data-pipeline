@@ -2,6 +2,7 @@
 import logging
 from messaging.rabbitmq_consumer import RabbitMQConsumer
 from notifications.pushbullet_sender import PushbulletSender
+from deduplication.redis_deduplicator import RedisDeduplicator
 from shared.match import Match
 
 logger = logging.getLogger(__name__)
@@ -29,7 +30,7 @@ class NotifierOrchestrator:
 
             # Send Pushbullet notification
             self.pushbullet_sender.send_notification(
-                "Football Match Update", notification_text
+                match.id, "Football Match Update", notification_text
             )
             logger.info("Match notification sent")
 
@@ -53,7 +54,8 @@ def main():
     logger.info("Starting notifier application")
     try:
         # Dependency injection
-        pushbullet_sender = PushbulletSender()
+        deduplicator = RedisDeduplicator()
+        pushbullet_sender = PushbulletSender(deduplicator)
         rabbitmq_consumer = RabbitMQConsumer(message_handler=None)  # Will set later
 
         orchestrator = NotifierOrchestrator(rabbitmq_consumer, pushbullet_sender)

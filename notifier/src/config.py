@@ -18,3 +18,8 @@ QUEUE_NAME = os.getenv("QUEUE_NAME", "scrape_queue")
 
 # Pushbullet settings
 PUSHBULLET_API_KEY = os.getenv("PUSHBULLET_API_KEY", "your_pushbullet_api_key_here")
+
+# Redis settings
+REDIS_HOST = os.getenv("REDIS_HOST", "redis")
+REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+REDIS_DB = int(os.getenv("REDIS_DB", "0"))
