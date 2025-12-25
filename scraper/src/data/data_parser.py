@@ -5,6 +5,7 @@ from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
 
+
 class DataParser:
     def __init__(self):
         logger.info("DataParser initialized")

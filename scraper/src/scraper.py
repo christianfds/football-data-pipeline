@@ -1,13 +1,13 @@
-# scraper.py
-import json
 import time
 import logging
+import schedule
 from messaging.rabbitmq_client import RabbitMQClient
 from data.data_fetcher import DataFetcher
 from data.data_parser import DataParser
 from data.data_transformer import DataTransformer
 
 logger = logging.getLogger(__name__)
+
 
 class ScraperOrchestrator:
     def __init__(self, rabbitmq_client, data_fetcher, data_parser, data_transformer):
@@ -39,16 +39,41 @@ class ScraperOrchestrator:
         self.rabbitmq_client.close()
         logger.info("Scraper orchestration completed")
 
+
 def main():
-    logger.info("Starting main scraper application")
-    # Dependency injection
+    logger.info("Starting scheduled scraper application")
+
+    # Create dependencies once for reuse
     rabbitmq_client = RabbitMQClient()
     data_fetcher = DataFetcher()
     data_parser = DataParser()
     data_transformer = DataTransformer()
+    orchestrator = ScraperOrchestrator(
+        rabbitmq_client, data_fetcher, data_parser, data_transformer
+    )
 
-    orchestrator = ScraperOrchestrator(rabbitmq_client, data_fetcher, data_parser, data_transformer)
-    orchestrator.run()
+    def scrape_job():
+        logger.info("Running scheduled scrape job")
+        try:
+            orchestrator.run()
+            logger.info("Scheduled scrape job completed successfully")
+        except Exception as e:
+            logger.error(f"Scheduled scrape job failed: {e}")
+
+    # Schedule to run every 10 minutes
+    schedule.every(10).minutes.do(scrape_job)
+    logger.info("Scraper scheduled to run every 10 minutes")
+
+    # Run immediately on start
+    logger.info("Running initial scrape job on startup")
+    scrape_job()
+
+    # Keep running and check for scheduled jobs
+    logger.info("Entering scheduler loop")
+    while True:
+        schedule.run_pending()
+        time.sleep(1)
+
 
 if __name__ == "__main__":
     main()

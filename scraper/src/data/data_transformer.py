@@ -7,6 +7,7 @@ from shared.match import Match
 
 logger = logging.getLogger(__name__)
 
+
 class DataTransformer:
     def __init__(self):
         self.championship_names = CHAMPIONSHIP_NAMES

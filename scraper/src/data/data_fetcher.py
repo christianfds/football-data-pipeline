@@ -5,6 +5,7 @@ from config import UOL_URL, HEADERS
 
 logger = logging.getLogger(__name__)
 
+
 class DataFetcher:
     def __init__(self):
         self.url = UOL_URL

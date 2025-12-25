@@ -1,3 +1,5 @@
 pika
 requests
 beautifulsoup4
+pytest
+schedule

@@ -7,6 +7,7 @@ from config import RABBITMQ_HOST, RABBITMQ_USER, RABBITMQ_PASS, QUEUE_NAME
 
 logger = logging.getLogger(__name__)
 
+
 class RabbitMQClient:
     def __init__(self):
         self.host = RABBITMQ_HOST
