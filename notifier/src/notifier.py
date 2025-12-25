@@ -30,7 +30,7 @@ class NotifierOrchestrator:
 
             # Send Pushbullet notification
             self.pushbullet_sender.send_notification(
-                match.id, "Football Match Update", notification_text
+                "Football Match Update", notification_text
             )
             logger.info("Match notification sent")
 

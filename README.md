@@ -24,6 +24,7 @@ This project serves as a comprehensive learning resource for:
 graph LR
     A[Scraper Service] -->|Publishes Match Data| B[RabbitMQ Message Queue]
     B -->|Consumes Messages| C[Notifier Service]
+    C -->|Checks Duplicates| D[Redis Cache]
     
     subgraph "Scraper Components"
         A1[Data Fetcher]
@@ -34,7 +35,8 @@ graph LR
     
     subgraph "Notifier Components"
         C1[Consumer]
-        C2[Pushbullet Sender]
+        C2[Deduplicator]
+        C3[Pushbullet Sender]
     end
     
     A --- A1
@@ -44,13 +46,15 @@ graph LR
     
     C --- C1
     C --- C2
+    C --- C3
     
-    C2 -->|Push Notifications| D[Mobile Device]
+    C3 -->|Push Notifications| E[Mobile Device]
     
     style A fill:#e1f5fe
     style B fill:#fff3e0
     style C fill:#f3e5f5
-    style D fill:#e8f5e8
+    style D fill:#ffebee
+    style E fill:#e8f5e8
 ```
 
 ### Key Technologies
@@ -58,6 +62,7 @@ graph LR
 - **Python 3.9**: Core programming language
 - **Docker & Docker Compose**: Containerization and orchestration
 - **RabbitMQ**: Message broker for service communication
+- **Redis**: In-memory cache for notification deduplication
 - **BeautifulSoup**: HTML parsing and web scraping
 - **Pika**: RabbitMQ client library
 - **Pushbullet API**: Notification service
@@ -114,15 +119,41 @@ script_tag = soup.find('script', {'id': 'VUELAND_CORE_STATE'})
 - Error handling for web requests
 - Rate limiting and politeness
 
-### 4. **Container Orchestration**
+### 5. **Caching and Deduplication**
+
+```python
+# Redis-based deduplication
+if deduplicator.is_duplicate("pushbullet", match.id):
+    logger.info("Duplicate notification skipped")
+    return
+deduplicator.mark_as_sent("pushbullet", match.id)
+```
+
+**Learning Points:**
+
+- Cache-based deduplication strategies
+- TTL (Time To Live) management
+- Unique identifier generation
+- Cross-service state management
+
+### 6. **Container Orchestration**
 
 ```yaml
 # docker-compose.yml - Multi-service coordination
 services:
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
   scraper:
-    build: ./scraper
     depends_on:
       rabbitmq:
+        condition: service_healthy
+  notifier:
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 ```
 
@@ -219,7 +250,7 @@ services:
 ### Run Tests
 
 ```bash
-cd scraper/src
+cd notifier/src
 pytest tests/
 ```
 
@@ -228,6 +259,9 @@ pytest tests/
 ```bash
 # Check RabbitMQ management interface
 open http://localhost:15672 (user: user, pass: password)
+
+# Check Redis
+docker exec -it <redis_container> redis-cli
 
 # View container logs
 docker-compose logs -f scraper
@@ -254,15 +288,17 @@ football-match-notifier/
 │       ├── messaging/        # RabbitMQ client
 │       ├── data/             # Scraping components
 │       └── tests/            # Test suite
-└── notifier/                  # Notifier service
-    ├── Dockerfile
-    ├── requirements.txt
-    ├── AGENTS.md             # Component documentation
-    └── src/
-        ├── config.py         # Configuration
-        ├── notifier.py       # Main orchestrator
-        ├── messaging/        # RabbitMQ consumer
-        └── notifications/    # Pushbullet sender
+├── notifier/                  # Notifier service
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   ├── AGENTS.md             # Component documentation
+│   └── src/
+│       ├── config.py         # Configuration
+│       ├── notifier.py       # Main orchestrator
+│       ├── messaging/        # RabbitMQ consumer
+│       ├── notifications/    # Pushbullet sender
+│       ├── deduplication/    # Redis deduplicator
+│       └── tests/            # Test suite
 ```
 
 ## 🔒 Security Considerations

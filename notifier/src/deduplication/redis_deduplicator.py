@@ -1,4 +1,3 @@
-import hashlib
 import logging
 import redis
 from config import REDIS_HOST, REDIS_PORT, REDIS_DB
